@@ -23,6 +23,12 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
+        // On Android 13 and newer, this hides the picture of the app
+        // in the recent apps view. It does not block screenshots.
+        if (Build.VERSION.SDK_INT >= 33) {
+            setRecentsScreenshotEnabled(false)
+        }
+
         setContent {
             GeoJournalTheme {
                 if (lockViewModel.isUnlocked) {
