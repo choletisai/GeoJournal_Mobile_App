@@ -13,9 +13,10 @@ import com.example.geojournal.screens.EntryDetailScreen
 import com.example.geojournal.screens.HomeScreen
 import com.example.geojournal.screens.SettingsScreen
 import com.example.geojournal.viewmodel.JournalViewModel
+import com.example.geojournal.viewmodel.LockViewModel
 
 @Composable
-fun AppNavigation() {
+fun AppNavigation(lockViewModel: LockViewModel) {
 
     val navController = rememberNavController()
     val journalViewModel: JournalViewModel = viewModel()
@@ -73,6 +74,7 @@ fun AppNavigation() {
 
         composable(Routes.SETTINGS) {
             SettingsScreen(
+                lockViewModel = lockViewModel,
                 onBackClick = { navController.popBackStack() }
             )
         }

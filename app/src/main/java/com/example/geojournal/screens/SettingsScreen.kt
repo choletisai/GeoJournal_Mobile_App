@@ -1,8 +1,12 @@
 package com.example.geojournal.screens
 
+import android.widget.Toast
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -12,15 +16,27 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.fragment.app.FragmentActivity
+import com.example.geojournal.util.BiometricHelper
+import com.example.geojournal.viewmodel.LockViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(onBackClick: () -> Unit) {
+fun SettingsScreen(
+    lockViewModel: LockViewModel,
+    onBackClick: () -> Unit
+) {
+    val context = LocalContext.current
+    // MainActivity is a FragmentActivity, so this is safe
+    val activity = context as FragmentActivity
 
     Scaffold(
         topBar = {
@@ -44,18 +60,60 @@ fun SettingsScreen(onBackClick: () -> Unit) {
                 .padding(innerPadding)
                 .padding(16.dp)
         ) {
-            // These settings are only placeholders for now.
-            // The real ones will be added in the next sprints.
-            SettingRow(
-                title = "App lock",
-                description = "Fingerprint or face lock (coming in Sprint 4)"
-            )
+
+            // ---------- app lock row with a switch ----------
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(text = "App lock", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        text = "Unlock with fingerprint, face or phone PIN",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+
+                Switch(
+                    checked = lockViewModel.lockEnabled,
+                    onCheckedChange = { wantsOn ->
+                        val helper = BiometricHelper(activity)
+
+                        if (wantsOn) {
+                            // turning ON needs a screen lock on the phone
+                            if (helper.canAuthenticate()) {
+                                lockViewModel.setLockEnabled(true)
+                                Toast.makeText(context, "App lock turned on", Toast.LENGTH_SHORT).show()
+                            } else {
+                                Toast.makeText(
+                                    context,
+                                    "Please set a screen lock or fingerprint in the phone settings first.",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            }
+                        } else {
+                            // turning OFF needs the user to prove it is them
+                            if (helper.canAuthenticate()) {
+                                helper.authenticate(
+                                    onSuccess = { lockViewModel.setLockEnabled(false) },
+                                    onError = { message ->
+                                        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                                    }
+                                )
+                            } else {
+                                lockViewModel.setLockEnabled(false)
+                            }
+                        }
+                    }
+                )
+            }
 
             Spacer(modifier = Modifier.height(16.dp))
 
             SettingRow(
                 title = "Backup",
-                description = "Online backup of memories (coming in Sprint 4)"
+                description = "Online backup of memories (coming in Sprint 5)"
             )
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -69,7 +127,7 @@ fun SettingsScreen(onBackClick: () -> Unit) {
 
             SettingRow(
                 title = "About",
-                description = "GeoJournal version 0.1 (Sprint 1)"
+                description = "GeoJournal version 0.4 (Sprint 4). Weather data by Open-Meteo.com"
             )
         }
     }
