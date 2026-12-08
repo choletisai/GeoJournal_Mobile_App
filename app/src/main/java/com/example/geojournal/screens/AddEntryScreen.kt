@@ -78,6 +78,7 @@ fun AddEntryScreen(
             } else {
                 PlaceHelper.getPlaceName(context, location.latitude, location.longitude) { placeName ->
                     viewModel.setDraftLocation(location.latitude, location.longitude, placeName)
+                    viewModel.loadWeather(location.latitude, location.longitude)
                     isFindingLocation = false
                 }
             }
@@ -269,6 +270,26 @@ fun AddEntryScreen(
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodyMedium
                 )
+            }
+
+            // ---------- weather part ----------
+            // the weather can only be found after the place is found
+            if (viewModel.draftPlace != null) {
+                Spacer(modifier = Modifier.height(16.dp))
+                Text(text = "Weather", style = MaterialTheme.typography.labelLarge)
+                Spacer(modifier = Modifier.height(8.dp))
+
+                if (viewModel.weatherLoading) {
+                    Text(text = "Loading weather...", style = MaterialTheme.typography.bodyLarge)
+                } else if (viewModel.draftWeather != null) {
+                    Text(text = viewModel.draftWeather!!, style = MaterialTheme.typography.bodyLarge)
+                } else if (viewModel.weatherFailed) {
+                    Text(
+                        text = "The weather could not be loaded. You can still save the memory.",
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(24.dp))
