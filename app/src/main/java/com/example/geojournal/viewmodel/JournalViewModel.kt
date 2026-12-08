@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.geojournal.data.AppDatabase
 import com.example.geojournal.data.JournalRepository
 import com.example.geojournal.model.JournalEntry
+import com.example.geojournal.util.WeatherHelper
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import java.io.File
@@ -22,7 +23,6 @@ class JournalViewModel(application: Application) : AndroidViewModel(application)
     val allEntries: Flow<List<JournalEntry>>
 
     // ---- the "draft" is the memory that is being written right now ----
-    // They are kept here (and not in the screen) because the camera is a different screen.
     var draftPhotoPath by mutableStateOf<String?>(null)
         private set
     var draftLatitude by mutableStateOf<Double?>(null)
@@ -32,27 +32,49 @@ class JournalViewModel(application: Application) : AndroidViewModel(application)
     var draftPlace by mutableStateOf<String?>(null)
         private set
 
+    // new in Sprint 4, the weather part of the draft
+    var draftWeather by mutableStateOf<String?>(null)
+        private set
+    var weatherLoading by mutableStateOf(false)
+        private set
+    var weatherFailed by mutableStateOf(false)
+        private set
+
     init {
         val dao = AppDatabase.getDatabase(application).journalDao()
         repository = JournalRepository(dao)
         allEntries = repository.allEntries
     }
 
-    // called by the camera screen after a photo is taken
     fun setDraftPhoto(path: String) {
-        // if there was an older photo (retake), delete its file
         draftPhotoPath?.let { File(it).delete() }
         draftPhotoPath = path
     }
 
-    // called by the Add Entry screen when the place is found
     fun setDraftLocation(latitude: Double, longitude: Double, place: String) {
         draftLatitude = latitude
         draftLongitude = longitude
         draftPlace = place
     }
 
-    // empties the draft. If the memory was not saved, the photo file is deleted too.
+    // gets the weather for the given place, in the background
+    fun loadWeather(latitude: Double, longitude: Double) {
+        viewModelScope.launch {
+            weatherLoading = true
+            weatherFailed = false
+
+            val result = WeatherHelper.getWeather(latitude, longitude)
+
+            if (result == null) {
+                draftWeather = null
+                weatherFailed = true
+            } else {
+                draftWeather = result
+            }
+            weatherLoading = false
+        }
+    }
+
     fun clearDraft(deletePhoto: Boolean) {
         if (deletePhoto) {
             draftPhotoPath?.let { File(it).delete() }
@@ -61,6 +83,9 @@ class JournalViewModel(application: Application) : AndroidViewModel(application)
         draftLatitude = null
         draftLongitude = null
         draftPlace = null
+        draftWeather = null
+        weatherLoading = false
+        weatherFailed = false
     }
 
     fun addEntry(title: String, note: String) {
@@ -69,6 +94,7 @@ class JournalViewModel(application: Application) : AndroidViewModel(application)
         val lat = draftLatitude
         val lon = draftLongitude
         val placeName = draftPlace
+        val weatherText = draftWeather
 
         clearDraft(deletePhoto = false)
 
@@ -79,6 +105,7 @@ class JournalViewModel(application: Application) : AndroidViewModel(application)
                 note = note,
                 place = placeName ?: "Not added yet",
                 date = today,
+                weather = weatherText ?: "Not added yet",
                 photoPath = photo,
                 latitude = lat,
                 longitude = lon
@@ -91,8 +118,6 @@ class JournalViewModel(application: Application) : AndroidViewModel(application)
         return repository.getEntryById(id)
     }
 
-    // When an entry is deleted, its photo file is deleted too,
-    // so no private picture is left on the phone.
     fun deleteEntry(entry: JournalEntry) {
         entry.photoPath?.let { File(it).delete() }
 
