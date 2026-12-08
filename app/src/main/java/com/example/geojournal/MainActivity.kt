@@ -58,7 +58,7 @@ class MainActivity : FragmentActivity() {
                 "This phone has no screen lock, so the app lock was turned off.",
                 Toast.LENGTH_LONG
             ).show()
-            lockViewModel.setLockEnabled(false)
+            lockViewModel.changeLockSetting(false)
         }
     }
 

@@ -83,7 +83,7 @@ fun SettingsScreen(
                         if (wantsOn) {
                             // turning ON needs a screen lock on the phone
                             if (helper.canAuthenticate()) {
-                                lockViewModel.setLockEnabled(true)
+                                lockViewModel.changeLockSetting(true)
                                 Toast.makeText(context, "App lock turned on", Toast.LENGTH_SHORT).show()
                             } else {
                                 Toast.makeText(
@@ -96,13 +96,13 @@ fun SettingsScreen(
                             // turning OFF needs the user to prove it is them
                             if (helper.canAuthenticate()) {
                                 helper.authenticate(
-                                    onSuccess = { lockViewModel.setLockEnabled(false) },
+                                    onSuccess = { lockViewModel.changeLockSetting(false) },
                                     onError = { message ->
                                         Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
                                     }
                                 )
                             } else {
-                                lockViewModel.setLockEnabled(false)
+                                lockViewModel.changeLockSetting(false)
                             }
                         }
                     }

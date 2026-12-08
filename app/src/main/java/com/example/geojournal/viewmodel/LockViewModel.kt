@@ -30,8 +30,10 @@ class LockViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    // called from the Settings switch
-    fun setLockEnabled(enabled: Boolean) {
+    // called from the Settings switch.
+    // The name is changeLockSetting and not setLockEnabled,
+    // because Kotlin already makes a function with that name for the variable above.
+    fun changeLockSetting(enabled: Boolean) {
         AppSettings.setLockEnabled(getApplication(), enabled)
         lockEnabled = enabled
         // the user is already inside the app, so it stays open
